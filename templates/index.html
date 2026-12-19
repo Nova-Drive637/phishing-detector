@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Phishing Email Detector</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="shield">🛡️</div>
+            <h1>Phishing Email Detector</h1>
+            <p class="subtitle">AI-powered email security scanner</p>
+        </div>
+
+        <div class="samples">
+            <button type="button" class="sample-btn" id="btn-fake">⚠️ Try Fake Email</button>
+            <button type="button" class="sample-btn" id="btn-safe">✅ Try Genuine Email</button>
+        </div>
+
+        <textarea id="email-input" name="email" rows="9"
+            placeholder="Paste the suspicious email content here..." required>{{ email_text }}</textarea>
+
+        <div class="action-row">
+            <button type="button" id="analyze-btn" class="analyze-btn">🔍 Analyze Email</button>
+            <button type="button" id="clear-btn" class="clear-btn">✖ Clear</button>
+        </div>
+
+        <div id="result-container"></div>
+    </div>
+
+    <script>
+        const emailInput = document.getElementById("email-input");
+        const analyzeBtn = document.getElementById("analyze-btn");
+        const clearBtn = document.getElementById("clear-btn");
+        const resultContainer = document.getElementById("result-container");
+        const btnFake = document.getElementById("btn-fake");
+        const btnSafe = document.getElementById("btn-safe");
+
+        const FAKE_EMAIL = `Dear Customer,
+
+URGENT: Your account has been temporarily suspended due to unusual activity. You must verify your password immediately by clicking here: http://192.168.1.10/login
+
+Failure to confirm your account within 24 hours will result in permanent closure. Act now!
+
+Bank Security Team`;
+
+        const SAFE_EMAIL = `Hi Karan,
+
+Just checking in about our project meeting tomorrow at 3 PM in the library. Please bring your notes on the database design. Let me know if that time works for you.
+
+Thanks,
+Rahul`;
+
+        btnFake.addEventListener("click", () => {
+            emailInput.value = FAKE_EMAIL;
+            resultContainer.innerHTML = "";
+        });
+
+        btnSafe.addEventListener("click", () => {
+            emailInput.value = SAFE_EMAIL;
+            resultContainer.innerHTML = "";
+        });
+
+        clearBtn.addEventListener("click", () => {
+            emailInput.value = "";
+            resultContainer.innerHTML = "";
+            emailInput.focus();
+        });
+
+        function escapeHtml(text) {
+            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        function renderResult(data) {
+            const isPhishing = data.is_phishing;
+            const cls = isPhishing ? "danger" : "safe";
+            const icon = isPhishing ? "⚠️" : "✅";
+
+            let html = `
+            <div class="result ${cls}">
+                <div class="result-header">
+                    <span class="status-icon">${icon}</span>
+                    <h2>${escapeHtml(data.label)}</h2>
+                </div>
+                <div class="confidence-bar">
+                    <div class="confidence-fill ${cls}" style="width: ${data.confidence}%;"></div>
+                </div>
+                <p class="confidence-text">Confidence: <strong>${data.confidence}%</strong></p>
+            `;
+
+            if (data.keyword_flags.length > 0) {
+                html += `<div class="section"><h3>🚨 Suspicious Keywords</h3><div class="tags">`;
+                data.keyword_flags.forEach(kw => {
+                    html += `<span class="tag">${escapeHtml(kw)}</span>`;
+                });
+                html += `</div></div>`;
+            }
+
+            if (data.link_flags.length > 0) {
+                html += `<div class="section"><h3>🔗 Link Warnings</h3><ul>`;
+                data.link_flags.forEach(f => {
+                    html += `<li>${escapeHtml(f)}</li>`;
+                });
+                html += `</ul></div>`;
+            }
+
+            if (data.keyword_flags.length === 0 && data.link_flags.length === 0) {
+                html += `<div class="section clean"><p>✨ No suspicious keywords or links detected by rules.</p></div>`;
+            }
+
+            html += `</div>`;
+            resultContainer.innerHTML = html;
+        }
+
+        analyzeBtn.addEventListener("click", async () => {
+            const text = emailInput.value.trim();
+            if (!text) {
+                emailInput.focus();
+                return;
+            }
+
+            analyzeBtn.disabled = true;
+            analyzeBtn.textContent = "🔍 Scanning...";
+
+            try {
+                const res = await fetch("/api/analyze", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email: text })
+                });
+                const data = await res.json();
+
+                if (!res.ok) {
+                    alert(data.error || "Something went wrong");
+                    return;
+                }
+                renderResult(data);
+            } catch (err) {
+                alert("Server error. Is python app.py still running?");
+            } finally {
+                analyzeBtn.disabled = false;
+                analyzeBtn.textContent = "🔍 Analyze Email";
+            }
+        });
+    </script>
+</body>
+</html>
