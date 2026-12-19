@@ -280,3 +280,54 @@ ul {
     box-shadow: none;
     transform: none;
 }
+
+/* Mobile Responsive Fix */
+@media (max-width: 600px) {
+    body {
+        padding: 20px 12px;
+        align-items: center;
+    }
+
+    .container {
+        width: 100%;
+        padding: 22px 18px;
+        border-radius: 16px;
+    }
+
+    .shield {
+        font-size: 38px;
+    }
+
+    h1 {
+        font-size: 22px;
+    }
+
+    .subtitle {
+        font-size: 13px;
+    }
+
+    .samples {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .sample-btn {
+        width: 100%;
+        padding: 11px;
+    }
+
+    textarea {
+        min-height: 170px;
+        font-size: 14px;
+    }
+
+    .action-row {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .analyze-btn, .clear-btn {
+        width: 100%;
+        padding: 13px;
+    }
+}
